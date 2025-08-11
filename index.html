@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Heygen Interactive Avatar — Fullscreen Embed</title>
+  <style>
+    :root{
+      --logo-url: url('https://diclipse360.com/logo.png'); /* 필요시 교체 */
+      --logo-w: 180px;
+      --logo-h: 48px;
+      --pad: 16px;
+      /* 초기 확대/이동(세로형 화면 맞춤). 필요시 조정 */
+      --z: 1.28;      /* 확대 배율 */
+      --tx: 0px;      /* X 이동 */
+      --ty: 0px;      /* Y 이동 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; background:#0b0b0b; color:#fff; font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      overflow:hidden;
+    }
+    .wrap{position:relative; width:100vw; height:100vh; overflow:hidden;}
+    /* iframe을 감싸 변환으로 세로형 꽉채우기 */
+    .stage{position:absolute; inset:0; display:grid; place-items:center; overflow:hidden;}
+    .frame{
+      width:100vw; height:100vh; border:0;
+      transform: translate(var(--tx), var(--ty)) scale(var(--z));
+      transform-origin:50% 50%;
+      will-change: transform;
+      background:#000;
+    }
+    /* 상단 좌측 세션 초기화 버튼 */
+    .toolbar{
+      position:fixed; top:var(--pad); left:var(--pad); z-index:10;
+      display:flex; gap:8px; align-items:center;
+    }
+    .btn{
+      appearance:none; border:0; border-radius:10px; padding:10px 14px;
+      background:rgba(255,255,255,.12); color:#fff; backdrop-filter:saturate(1.2) blur(6px);
+      font-weight:600; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.25);
+    }
+    .btn:hover{background:rgba(255,255,255,.16)}
+    /* 우하단 로고 가리개(워터마크 덮개) */
+    .logo-mask{
+      position:fixed; right:var(--pad); bottom:var(--pad); z-index:9;
+      width:var(--logo-w); height:var(--logo-h);
+      background: rgba(0,0,0,.88);
+      background-image: var(--logo-url);
+      background-repeat:no-repeat; background-position:center; background-size:contain;
+      border-radius:10px; pointer-events:none;
+      box-shadow:0 6px 16px rgba(0,0,0,.35);
+    }
+    /* 모바일 주소창 영역 보정 */
+    @supports (height: 100svh){
+      .wrap{height:100svh}
+      .frame{height:100svh}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <button id="resetBtn" class="btn">세션 초기화</button>
+      <button id="zoomMinus" class="btn">-</button>
+      <button id="zoomPlus" class="btn">+</button>
+    </div>
+
+    <div class="stage">
+      <!-- ✅ Heygen 공유 임베드 URL만 바꿔주면 됨 -->
+      <iframe id="heygen" class="frame" allow="camera; microphone; clipboard-write;"
+              src="https://labs.heygen.com/interactive-avatar/share?share=eyJxdWFsaXR5IjoiaGlnaCIsImF2YXRhck5hbWUiOiJhNWM1YTBkYzU0YjY0NjYyYmRkNjI2MmUw%0D%0AM2JjNzVlNCIsInByZXZpZXdJbWciOiJodHRwczovL2ZpbGVzMi5oZXlnZW4uYWkvYXZhdGFyL3Yz%0D%0AL2E1YzVhMGRjNTRiNjQ2NjJiZGQ2MjYyZTAzYmM3NWU0L2Z1bGwvMi4yL3ByZXZpZXdfdGFyZ2V0%0D%0ALndlYnAiLCJuZWVkUmVtb3ZlQmFja2dyb3VuZCI6ZmFsc2UsImtub3dsZWRnZUJhc2VJZCI6IjVh%0D%0AODIxYjgwZmUxMzQ1MTJhZTMwMTU2NGVhYmNlYmViIiwic2hhcmVfY29kZSI6Ijc0NDhiMTYyLTAx%0D%0AOTUtNDkwZi04NTdkLTcyY2FiMzhkYjg0YiIsInVzZXJuYW1lIjoiOTI5MGM2YjU3OGI5NDQzZDk5%0D%0AYzExOGQ2M2FkOGQ2NmMifQ%3D%3D">
+      </iframe>
+    </div>
+
+    <div class="logo-mask" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    // 간단 제어: 확대/축소, 리셋(iframe reload)
+    const el = document.documentElement;
+    function getZ(){ return parseFloat(getComputedStyle(el).getPropertyValue('--z')) || 1; }
+    function setZ(v){
+      el.style.setProperty('--z', String(Math.max(0.5, Math.min(2.0, v))));
+      persist();
+    }
+    function persist(){
+      const state = { z: getZ(), tx: getComputedStyle(el).getPropertyValue('--tx').trim(), ty: getComputedStyle(el).getPropertyValue('--ty').trim() };
+      try{ localStorage.setItem('heygen_embed_state', JSON.stringify(state)); }catch(e){}
+    }
+    function restore(){
+      try{
+        const s = JSON.parse(localStorage.getItem('heygen_embed_state')||'null');
+        if(s){
+          if(s.z) el.style.setProperty('--z', s.z);
+          if(s.tx) el.style.setProperty('--tx', s.tx);
+          if(s.ty) el.style.setProperty('--ty', s.ty);
+        }
+      }catch(e){}
+    }
+    restore();
+
+    document.getElementById('zoomPlus').addEventListener('click', ()=> setZ(getZ()+0.04));
+    document.getElementById('zoomMinus').addEventListener('click', ()=> setZ(getZ()-0.04));
+
+    // 세션 초기화: iframe src를 캐시버스터로 리로드
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      const iframe = document.getElementById('heygen');
+      const base = iframe.src.split('#')[0].split('?')[0];
+      // 원래 쿼리 유지
+      const q = iframe.src.split('?')[1]?.split('#')[0] || '';
+      const url = base + (q ? ('?'+q) : '') + '&_=' + Date.now();
+      iframe.src = url;
+    });
+
+    // 더블탭으로 확대/축소 토글 (키오스크 편의)
+    let lastTap = 0;
+    window.addEventListener('click', (e)=>{
+      const now = Date.now();
+      if(now - lastTap < 300){
+        setZ( Math.abs(getZ()-1) < 0.02 ? 1.28 : 1 ); // 토글
+      }
+      lastTap = now;
+    }, {passive:true});
+  </script>
+</body>
+</html>
